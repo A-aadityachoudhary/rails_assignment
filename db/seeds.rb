@@ -7,3 +7,15 @@
 #   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
+
+
+puts "Create Products"
+
+for i in 7..14
+  Product.create(name:"p#{i}",price:50,stock_count:10, active:true)
+end
+
+puts "Create Category"
+for i in 4..7
+  Category.create(name:"p#{i}",description:"here are some categories")
+end
