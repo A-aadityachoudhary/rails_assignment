@@ -102,3 +102,125 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_22_053651) do
   add_foreign_key "inventory_logs", "Products"
 end
 ```
+
+
+## validations
+** 1.
+Validate Product name (must exist, length between 2 and 100 characters), price (must exist and be greater than zero), stock_count (whole number, cannot be negative), and sku (must exist and be unique regardless of case).
+**
+```
+class Product < ApplicationRecord
+    validates :price, numericality:{greater_than: 0 }
+    validates :name, presence: true, length: {in 2..100}
+    validates :stock_count, numericality:{greater_than_or_equal_to: 0 }
+end
+
+class AddSkuToProducts < ActiveRecord::Migration[8.1]
+  def change
+    add_column :products, :sku, :string, null: false
+    add_index :products, :sku, unique: true
+   
+  end
+end
+```
+
+** 2. 
+Create a Customer model with email, first_name, last_name, phone, and sms_opt_in. Validate email presence, uniqueness, and correct format.
+**
+```
+bin/rails g model Customer first_name:string last_name:string phone:integer email:string sms_opt_in:integer
+
+class Customer < ApplicationRecord
+    validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+end
+
+```
+
+
+** 3. 
+Write a custom validation method on Product that rejects any name containing the word 'discontinued'.
+**
+```
+validate :name_validation
+
+    def name_validation
+        errors.add(:name, "is not valid") if name=="discontinued"
+    end
+```
+
+** 4.
+Make phone required on Customer, but only when sms_opt_in is true.
+**
+```
+validate :phone_validation
+    
+    def phone_validation
+        
+        errors.add(:phone, "- this number is not valid") unless sms_opt_in.present?
+    end
+```
+
+** 5.
+In the console, try saving records that violate each rule and inspect the resulting error messages.
+**
+```
+after_validation :log_errors
+def log_errors
+      if errors.any?
+        Rails.logger.error("Validation failed: #{errors.full_messages.join(', ')}")
+      end
+    end
+
+```
+
+** 6.
+Updated Product and Customer model files
+**
+```
+##product.rb##
+class Product < ApplicationRecord
+    validates :price, numericality:{greater_than: 0 }
+    validates :name, presence: true, length: {in: 2..100}
+    validates :stock_count, numericality:{greater_than_or_equal_to: 0 }
+    validate :name_validation
+
+    def name_validation
+        errors.add(:name, "is not valid") if name=="discontinued"
+    end
+end
+ 
+ ##customer.rb
+ class Customer < ApplicationRecord
+    validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+    validate :phone_validation
+    after_validation :log_errors
+    
+    def phone_validation
+        errors.add("#{phone} this number is not valid, otp must required") unless sms_opt_in.present?
+    end
+    
+    def log_errors
+      if errors.any?
+        Rails.logger.error("Validation failed: #{errors.full_messages.join(', ')}")
+      end
+    end
+end
+```
+
+** 7.
+Console output showing errors.full_messages for two different invalid records
+**
+```
+p1  = Product.create(name:"discontinued", price:12, stock_count:12, active:true, sku:"jkldsf")
+=> false
+p1.errors.full_messages
+=> ["Name is not valid"]
+
+
+
+c1 = Customer.create(first_name:"aaditya11sd2", last_name:"choudhary123d11a1", email:"aadityaa@gmail.com", phone:1920384888)
+c1.errors.full_messages
+=> ["Email has already been taken", "Phone - this number is not valid"]
+
+
+
