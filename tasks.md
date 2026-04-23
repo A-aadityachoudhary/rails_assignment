@@ -221,6 +221,56 @@ p1.errors.full_messages
 c1 = Customer.create(first_name:"aaditya11sd2", last_name:"choudhary123d11a1", email:"aadityaa@gmail.com", phone:1920384888)
 c1.errors.full_messages
 => ["Email has already been taken", "Phone - this number is not valid"]
+```
 
 
+## callbacks
 
+**1.
+Before a new product is validated, automatically generate a SKU in the format PRD-XXXXXX if none was provided.**
+```
+before_validation :set_sku, on: :create
+def set_sku
+        return if sku.present?
+        self.sku = "PROD-#{SecureRandom.hex(4)}"
+    end
+```
+
+**2.
+Before any save, detect whether the price has changed and if so, write a PriceHistory record capturing the old and new values.**
+```
+before_save :price_history 
+def price_history
+        if price_changed?
+            puts "old value - #{price_was}, new value - #{price}"
+        end
+    end
+```
+
+**3.
+After a successful update, detect whether stock_count changed and write an InventoryLog recording the difference.**
+```
+after_update :inventory_track
+def inventory_track
+        if previous_changes.key?("stock_count")
+            puts "old value - #{stock_count_previously_was}, new value - #{stock_count}, difference = #{stock_count_previously_was - stock_count}"
+        end
+    end
+```
+
+**4.
+Prevent a product from being deleted if it still has stock. The deletion should be blocked and the reason should be accessible through the errors object.**
+```
+before_destroy :check_stock
+def check_stock
+        if stock_count>0
+            raise "product can't be deleted cause it is in stock."
+        end
+    end
+```
+
+**5.
+Add a callback that fires after the database transaction is fully committed (not just after save). Stub it with a log message and write a comment explaining why the timing difference matters.**
+```
+after_commit { Rails.logger.info("timming difference help in figuring out which product is created at when.Easy to search.") }
+```
