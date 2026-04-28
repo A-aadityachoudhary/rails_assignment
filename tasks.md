@@ -274,3 +274,89 @@ Add a callback that fires after the database transaction is fully committed (not
 ```
 after_commit { Rails.logger.info("timming difference help in figuring out which product is created at when.Easy to search.") }
 ```
+
+## associations
+**1.
+Set up the full order chain: Customer → Order → OrderItem → Product. Add the correct belongs_to and has_many declarations and ensure foreign key columns and indexes exist in the database.
+**
+```
+rails generate model Order customer:references
+rails generate model OrderItem order:references product:references quantity:integer
+
+
+class Customer < ApplicationRecord
+  has_many :orders, dependent: :destroy
+  has_many :order_items, through: :orders
+end
+
+class Order < ApplicationRecord
+  belongs_to :customer
+  has_many :order_items
+  has_many :products, through: :order_items
+end
+
+class OrderItem < ApplicationRecord
+  belongs_to :order
+  belongs_to :product
+end
+
+class Product < ApplicationRecord
+  has_many :order_items
+  has_many :orders, through: :order_items
+end
+```
+
+
+**2.
+Associate Product with Category (a product must have a category) and add a one-to-one relationship between Product and Inventory.
+**
+```
+rails generate migration AddCategoryToProducts category:references
+bin/rails g migration AddInventory_LogToProduct inventory_log:references
+
+in product.rb (models)
+has_many :category
+has_one :inventory_log, dependent: :destroy
+
+class InventoryLog < ApplicationRecord
+  belongs_to :Product 
+end
+
+
+class Category < ApplicationRecord
+    has_many :products
+end
+
+
+```
+
+**3.
+Configure orders so that deleting an order automatically removes its line items. Test what happens when you try to delete a customer who has existing orders.
+**
+```
+class Order < ApplicationRecord
+  belongs_to :customer
+  has_many :order_items, dependent: :destroy
+  has_many :products, through: :order_items
+end
+
+```
+
+**4.
+Set up a shortcut so you can call customer.products and get back all products that customer has ever ordered, without writing any SQL.
+**
+```
+in product.rb
+has_and_belongs_to_many :customers
+
+in customer.rb
+has_and_belongs_to_many :products
+```
+
+**5.
+Use the association's build method to add a line item to an order without saving immediately. Explain in a comment what separates build from create in this context.
+**
+```
+order = Order.find(1)
+item = order.order_items.build(product_id: 5)
+```

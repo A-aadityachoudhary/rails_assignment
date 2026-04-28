@@ -8,6 +8,12 @@ class Product < ApplicationRecord
     validate :name_validation
     before_destroy :check_stock
     after_commit { Rails.logger.info("timming difference help in figuring out which product is created at when.Easy to search.") }
+    has_many :orders, through: :order_items
+    has_many :order_items
+    # has_and_belongs_to_many :customers
+    has_many :category
+    has_one :inventory_log, dependent: :destroy
+    
 
     def name_validation
         errors.add(:name, "is not valid") if name=="discontinued"
