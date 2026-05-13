@@ -11,8 +11,11 @@ class Product < ApplicationRecord
     has_many :orders, through: :order_items
     has_many :order_items
     # has_and_belongs_to_many :customers
-    has_many :category
+    belongs_to :category
     has_one :inventory_log, dependent: :destroy
+    scope :low_stock, -> {where("stock_count < 5")}
+    scope :by_category, ->(id) {where(category_id: id)}
+    
     
 
     def name_validation

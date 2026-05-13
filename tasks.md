@@ -360,3 +360,45 @@ Use the association's build method to add a line item to an order without saving
 order = Order.find(1)
 item = order.order_items.build(product_id: 5)
 ```
+
+## active query.
+**1.
+
+Add a low_stock scope to Product (fewer than 5 units) and a by_category(id) scope. Verify they can be chained together.
+**
+```
+scope :low_stock, -> {where("stock_count < 5")}
+scope :by_category, ->(id) {where(category_id: id)}
+```
+
+**2.
+Write a query that returns the 20 largest orders from the past 30 days, most expensive first.
+**
+```
+Product.order(price: :asc).where("created_at > ?", 4.week.ago).limit(3)
+
+```
+
+**3.
+Write a single query that returns each category along with its product count and average product price.
+**
+```
+Category.joins(:product).group("Categories_name").count
+```
+
+**4.
+Find the top 10 customers ranked by their total spend across all orders. The result should be Customer records, not raw ids or numbers.
+**
+```
+Customer.joins(:orders)
+```
+
+**5.
+Fetch 10 recent orders along with their line items and products in a single efficient query. Show the query log before and after to confirm the N+1 is gone.
+**
+```
+orders.each do |order|
+   puts OrderItem.all
+   puts Customer.all
+ end
+```
